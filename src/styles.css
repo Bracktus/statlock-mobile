@@ -26,7 +26,7 @@ html {
   background: var(--bg);
   -webkit-text-size-adjust: 100%;
   scrollbar-gutter: stable; /* pages with and without a scrollbar line up */
-  scroll-padding-top: 64px; /* keyboard focus doesn't end up under the header */
+  scroll-padding-top: 112px; /* keyboard focus doesn't end up under the header and tabs */
 }
 body {
   color: var(--text);
@@ -68,6 +68,7 @@ main {
   flex-direction: column;
   gap: 16px;
   min-height: calc(100dvh - 56px);
+  overflow-x: clip; /* for the tab slide */
   padding-top: 8px;
   padding-bottom: calc(24px + env(safe-area-inset-bottom));
 }
@@ -158,7 +159,15 @@ main {
 .player-rank { margin: 2px 0; color: var(--accent); font-weight: 600; }
 .rank-badge { flex: none; width: 80px; height: 64px; object-fit: contain; }
 .rank-badge.past { opacity: 0.5; }
-.tabs { display: flex; border-bottom: 1px solid var(--line); }
+.matches, .tab-content { flex: 1; display: flex; flex-direction: column; gap: 16px; }
+.tabs {
+  position: sticky;
+  top: calc(56px + env(safe-area-inset-top));
+  z-index: 1;
+  display: flex;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+}
 .tabs button { flex: 1 0 auto; height: 44px; padding: 0 8px; color: var(--muted); font-weight: 600; }
 .tabs button[aria-pressed='true'] { color: var(--accent); box-shadow: inset 0 -3px var(--accent); }
 .summaries { display: flex; gap: 8px; }

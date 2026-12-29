@@ -1,5 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { useSwipeable, type SwipeEventData } from 'react-swipeable';
 
 import { Avatar, EmptySlots, HeroIcon, ItemRow, Loading, Message, Picture } from '../components/ui';
 import { getBuilds, getPlayer, rankImage, type Player } from '../lib/api';
@@ -10,6 +11,8 @@ import type { Assets, HistoryMatch, Purchase } from '../lib/types';
 import { Header, Link, useActive } from '../router';
 
 const PAGE = 20;
+/** Swipes starting this close to a side are left for the phone's own back gesture. */
+const EDGE = 30;
 const MODES: { key: ModeFilter; label: string }[] = [
   { key: 'all', label: 'All' },
   { key: 'ranked', label: 'Ranked' },
@@ -51,35 +54,71 @@ function Matches({ accountId, player: { history, assets } }: { accountId: number
   const [mode, setMode] = useState<ModeFilter>('all');
   const [pages, setPages] = useState(1);
   const matches = useMemo(() => history.filter((m) => matchesMode(m, mode)), [history, mode]);
+  const index = MODES.findIndex((m) => m.key === mode);
+  const tabs = useRef<HTMLDivElement>(null);
+  const content = useRef<HTMLDivElement>(null);
+  useTabChange(index, tabs, content);
+
+  const select = (next?: (typeof MODES)[number]) => {
+    if (!next) return; // swiped past the first or last tab
+    setMode(next.key);
+    setPages(1);
+  };
+  const onSwipe = ({ dir, initial: [x], absX, absY }: SwipeEventData) => {
+    if (x < EDGE || x > innerWidth - EDGE || absX < 50 || absX < absY * 2) return;
+    select(MODES[dir === 'Left' ? index + 1 : index - 1]);
+  };
+  const swipe = useSwipeable({
+    onSwipedLeft: onSwipe,
+    onSwipedRight: onSwipe,
+    // Not `touch-action: pan-y` in the CSS: with that, Chrome drops a quick tap made after a swipe.
+    preventScrollOnSwipe: true,
+  });
+
   return (
-    <>
-      <div className="tabs" role="group" aria-label="Game mode">
-        {MODES.map(({ key, label }) => (
-          <button
-            key={key}
-            aria-pressed={mode === key}
-            onClick={() => {
-              setMode(key);
-              setPages(1);
-            }}>
-            {label}
+    <div className="matches" {...swipe}>
+      <div ref={tabs} className="tabs" role="group" aria-label="Game mode">
+        {MODES.map((m) => (
+          <button key={m.key} aria-pressed={mode === m.key} onClick={() => select(m)}>
+            {m.label}
           </button>
         ))}
       </div>
-      <Summaries matches={matches.filter(countsForStats)} />
-      {matches.length ? (
-        <div className="cards">
-          {Array.from({ length: Math.min(pages, Math.ceil(matches.length / PAGE)) }, (_, i) => (
-            <MatchPage key={i} accountId={accountId} matches={matches.slice(i * PAGE, (i + 1) * PAGE)} assets={assets} />
-          ))}
-        </div>
-      ) : (
-        <Message text={history.length ? 'No matches in this mode.' : 'No matches recorded for this player.'} />
-      )}
-      {/* The key makes a new marker per page: an observer only fires when its marker enters view, not while it stays there. */}
-      {pages * PAGE < matches.length && <LoadMore key={`${mode}${pages}`} onVisible={() => setPages((n) => n + 1)} />}
-    </>
+      <div ref={content} className="tab-content">
+        <Summaries matches={matches.filter(countsForStats)} />
+        {matches.length ? (
+          <div className="cards">
+            {Array.from({ length: Math.min(pages, Math.ceil(matches.length / PAGE)) }, (_, i) => (
+              <MatchPage key={i} accountId={accountId} matches={matches.slice(i * PAGE, (i + 1) * PAGE)} assets={assets} />
+            ))}
+          </div>
+        ) : (
+          <Message text={history.length ? 'No matches in this mode.' : 'No matches recorded for this player.'} />
+        )}
+        {/* The key makes a new marker per page: an observer only fires when its marker enters view, not while it stays there. */}
+        {pages * PAGE < matches.length && <LoadMore key={`${mode}${pages}`} onVisible={() => setPages((n) => n + 1)} />}
+      </div>
+    </div>
   );
+}
+
+/** After a tab change, goes back to the top of the list and slides it in from the side the new tab is on. */
+function useTabChange(index: number, tabs: RefObject<HTMLElement | null>, content: RefObject<HTMLElement | null>) {
+  const previous = useRef(index);
+  useLayoutEffect(() => {
+    const from = Math.sign(index - previous.current);
+    previous.current = index;
+    if (!from) return;
+    const bar = tabs.current!;
+    // How far the start of the list has scrolled past where the tabs stick.
+    const past = parseFloat(getComputedStyle(bar).top) - bar.parentElement!.getBoundingClientRect().top;
+    if (past > 0) scrollBy(0, -past);
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    content.current!.animate([{ transform: `translateX(${from * 40}px)`, opacity: 0.3 }, { transform: 'none', opacity: 1 }], {
+      duration: 180,
+      easing: 'ease-out',
+    });
+  }, [index, tabs, content]);
 }
 
 /** Twenty matches, with their item builds fetched in one request. */
