@@ -6,6 +6,10 @@ export function timeAgo(unixSeconds: number, now = Date.now()): string {
   return new Date(unixSeconds * 1000).toLocaleDateString();
 }
 
+/** Date and time in the device's own time zone and format, like "Dec 28, 2026, 3:41 PM". */
+export const dateTime = (unixSeconds: number) =>
+  new Date(unixSeconds * 1000).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+
 const NUMERALS = ['', 'I', 'II', 'III', 'IV', 'V', 'VI'];
 
 /** Subrank as shown in game, 1 to 6 as I to VI. */

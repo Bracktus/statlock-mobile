@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 
 import { HeroIcon, ItemRow, Loading, Message, RankIcon } from '../components/ui';
 import { getMatch, getNames } from '../lib/api';
-import { compact, duration, timeAgo } from '../lib/format';
+import { compact, dateTime, duration } from '../lib/format';
 import { finalBuild } from '../lib/stats';
 import type { Assets, Match, MatchPlayer } from '../lib/types';
 import { Header, Link, useActive } from '../router';
@@ -44,9 +44,12 @@ function Scoreboard({ match, assets, viewer }: { match: Match; assets: Assets; v
   const first = match.players.find((p) => p.account_id === viewer)?.team ?? 0;
   return (
     <>
-      <p className="muted">
-        {timeAgo(match.start_time)}, {duration(match.duration_s)}, match {match.match_id}
-      </p>
+      <div>
+        <p>{dateTime(match.start_time)}</p>
+        <p className="muted">
+          Lasted {duration(match.duration_s)}, match {match.match_id}
+        </p>
+      </div>
       <a className="external" href={`https://statlocker.gg/match/${match.match_id}`} target="_blank" rel="noreferrer">
         View on Statlocker ↗
       </a>
