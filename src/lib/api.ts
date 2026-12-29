@@ -153,7 +153,7 @@ function parseMatch(m: RawMatch): Match {
   };
 }
 
-type RawHero = { id: number; name: string; images: Record<string, string | null>; colors?: { style_hex?: string } | null };
+type RawHero = { id: number; name: string; images: Record<string, string | null> };
 type RawItem = {
   id: number;
   name: string;
@@ -188,7 +188,6 @@ async function fetchAssets(): Promise<Assets> {
       id: h.id,
       name: h.name,
       icon: h.images.icon_image_small_webp ?? h.images.icon_image_small ?? h.images.icon_hero_card_webp ?? null,
-      color: h.colors?.style_hex || null,
       portraits: card
         ? { unscored: card, win: h.images.hero_card_gloat_webp ?? card, loss: h.images.hero_card_critical_webp ?? card }
         : null,

@@ -102,12 +102,12 @@ main {
 .match {
   position: relative;
   overflow: hidden;
-  background-image: linear-gradient(90deg, color-mix(in srgb, var(--hero, transparent) 24%, transparent), transparent 70%);
+  --result: var(--muted);
+  background-image: linear-gradient(90deg, color-mix(in srgb, var(--result) 14%, transparent), transparent 70%);
 }
-/* Coloured edge for the result. */
-.match::after { content: ''; position: absolute; inset: 0 auto 0 0; width: 4px; background: var(--muted); }
-.match[data-outcome='win']::after { background: var(--win); }
-.match[data-outcome='loss']::after { background: var(--loss); }
+.match[data-outcome='win'] { --result: var(--win); }
+.match[data-outcome='loss'] { --result: var(--loss); }
+.match::after { content: ''; position: absolute; inset: 0 auto 0 0; width: 4px; background: var(--result); }
 .match .row { height: 58px; padding-left: 92px; }
 .match .items, .match .items-placeholder { position: relative; } /* above the portrait */
 .match .name { font-size: 23px; }

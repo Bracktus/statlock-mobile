@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { Avatar, HeroIcon, ItemRow, Loading, Message, Picture } from '../components/ui';
 import { getBuilds, getPlayer, rankImage, type Player } from '../lib/api';
@@ -173,7 +173,7 @@ function MatchRow(props: { match: HistoryMatch; accountId: number; assets: Asset
   const outcome = outcomeOf(m);
   const items = build ? finalBuild(build, assets.items) : [];
   return (
-    <Link to={`/match/${m.match_id}?player=${props.accountId}`} className="card match" data-outcome={outcome} style={{ '--hero': hero?.color ?? undefined } as CSSProperties}>
+    <Link to={`/match/${m.match_id}?player=${props.accountId}`} className="card match" data-outcome={outcome}>
       {hero?.portraits ? <Picture src={hero.portraits[outcome]} className="portrait" /> : null}
       <span className="row">
         {hero?.portraits ? null : <HeroIcon hero={hero} size={48} />}

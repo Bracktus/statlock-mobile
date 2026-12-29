@@ -32,8 +32,6 @@ export type Hero = {
   id: number;
   name: string;
   icon: string | null;
-  /** Hex colour from the game. */
-  color: string | null;
   /** Card art by match outcome. Unfinished heroes may have none. */
   portraits: { win: string; loss: string; unscored: string } | null;
 };
