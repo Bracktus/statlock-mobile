@@ -153,7 +153,7 @@ function parseMatch(m: RawMatch): Match {
   };
 }
 
-type RawHero = { id: number; name: string; images: Record<string, string | null> };
+type RawHero = { id: number; name: string; images: Record<string, string | null>; colors?: { style_hex?: string } | null };
 type RawItem = {
   id: number;
   name: string;
@@ -165,7 +165,7 @@ type RawItem = {
   shop_image_webp?: string | null;
 };
 
-const ASSETS_KEY = 'assets:v3';
+const ASSETS_KEY = 'assets:v4';
 const ASSETS_TTL_MS = 24 * 3600 * 1000;
 let assetsPromise: Promise<Assets> | null = null;
 
@@ -183,10 +183,15 @@ async function fetchAssets(): Promise<Assets> {
     seasonStarts: seasons.flatMap((s) => s.intervals.map((i) => i.start_timestamp)),
   };
   for (const h of heroes) {
+    const card = h.images.icon_hero_card_webp;
     assets.heroes[h.id] = {
       id: h.id,
       name: h.name,
       icon: h.images.icon_image_small_webp ?? h.images.icon_image_small ?? h.images.icon_hero_card_webp ?? null,
+      color: h.colors?.style_hex || null,
+      portraits: card
+        ? { unscored: card, win: h.images.hero_card_gloat_webp ?? card, loss: h.images.hero_card_critical_webp ?? card }
+        : null,
     };
   }
   for (const i of items) {

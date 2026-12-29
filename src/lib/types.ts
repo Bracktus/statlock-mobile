@@ -28,7 +28,15 @@ export type HistoryMatch = {
   ranked_calibration_match?: number | null;
 };
 
-export type Hero = { id: number; name: string; icon: string | null };
+export type Hero = {
+  id: number;
+  name: string;
+  icon: string | null;
+  /** Hex colour from the game. */
+  color: string | null;
+  /** Card art by match outcome. Unfinished heroes may have none. */
+  portraits: { win: string; loss: string; unscored: string } | null;
+};
 
 export type ItemSlot = 'weapon' | 'vitality' | 'spirit';
 export type Item = { id: number; name: string; icon: string | null; slot: ItemSlot; tier: number };

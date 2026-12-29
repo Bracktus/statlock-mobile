@@ -1,15 +1,19 @@
+@import './fonts/fonts.css';
+
 :root {
-  --bg: #12100e;
-  --card: #1d1a17;
-  --hover: #25211d;
-  --raised: #2a2622;
-  --raised-hover: #38332d;
-  --text: #f3ece0;
-  --muted: #a69c8d;
-  --accent: #e6b872;
-  --accent-hover: #f2cd92;
-  --win: #6fcf8e;
-  --loss: #ee7b6c;
+  --bg: #14100e;
+  --card: #211a16;
+  --hover: #2a211b;
+  --raised: #30261f;
+  --raised-hover: #3f3229;
+  --line: #4a3a2c;
+  --text: #ffefd7;
+  --muted: #bba68a;
+  --accent: #e2b36b;
+  --accent-hover: #f3cd90;
+  --win: #7fd6a0;
+  --loss: #f0806c;
+  --heading: 'Barlow Condensed', 'Alegreya Sans', system-ui, sans-serif;
   /* Item icon size: 12 to a line with 3px gaps, inside the page and card padding (56px), up to 32px. */
   --item: min(32px, (min(100cqw, 680px) - 56px - 33px) / 12);
   color-scheme: dark;
@@ -26,10 +30,13 @@ html {
 }
 body {
   color: var(--text);
-  font: 15px/1.35 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font: 16px/1.35 'Alegreya Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   -webkit-tap-highlight-color: transparent;
 }
-#root { container-type: inline-size; } /* so cqw is the page width without the scrollbar */
+#root {
+  container-type: inline-size; /* so cqw is the page width without the scrollbar */
+  font-variant-numeric: lining-nums tabular-nums; /* not on body: the minifier moves `font` after it, which resets it */
+}
 ul { list-style: none; }
 a { color: inherit; text-decoration: none; }
 button, input { font: inherit; color: inherit; border: 0; }
@@ -54,7 +61,7 @@ a, button { transition: background-color 0.12s, color 0.12s; }
   padding-top: env(safe-area-inset-top);
   background: var(--bg);
 }
-.header h1 { font-size: 20px; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.header h1 { font-size: 23px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .back { display: grid; place-items: center; width: 44px; height: 44px; margin-left: -10px; border-radius: 10px; }
 main {
   display: flex;
@@ -66,13 +73,14 @@ main {
 }
 
 /* Text */
+.header h1, .player-name, .big, .team-header h2, .name { font-family: var(--heading); font-weight: 700; line-height: 1.2; }
 .name, .muted { display: block; }
-.name { font-size: 16px; font-weight: 600; }
+.name { font-size: 19px; }
 .name, .ellipsis, .player-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.muted { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.muted { color: var(--muted); font-size: 14px; }
 .win { color: var(--win); }
 .loss { color: var(--loss); }
-.kda { display: block; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.kda { display: block; font-size: 18px; font-weight: 700; }
 
 /* Shared pieces */
 .grow { flex: 1; min-width: 0; }
@@ -86,13 +94,37 @@ main {
 .tile img { display: block; width: 100%; height: 100%; object-fit: cover; }
 
 .cards { display: flex; flex-direction: column; gap: 8px; }
-.card { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 12px; background: var(--card); }
-.card.highlight { background: var(--raised); }
+.card { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 6px; background-color: var(--card); }
+.card.highlight { background-color: var(--raised); }
 .card.highlight .name { color: var(--accent); }
 /* Skip drawing matches that are off screen, so long histories stay smooth. */
-.match { content-visibility: auto; contain-intrinsic-size: auto calc(58px + var(--item)); /* top row, gap and items */ }
+.match { content-visibility: auto; contain-intrinsic-size: auto calc(68px + var(--item)); /* top row, gap and items */ }
+.match {
+  position: relative;
+  overflow: hidden;
+  background-image: linear-gradient(90deg, color-mix(in srgb, var(--hero, transparent) 24%, transparent), transparent 70%);
+}
+/* Coloured edge for the result. */
+.match::after { content: ''; position: absolute; inset: 0 auto 0 0; width: 4px; background: var(--muted); }
+.match[data-outcome='win']::after { background: var(--win); }
+.match[data-outcome='loss']::after { background: var(--loss); }
+.match .row { height: 58px; padding-left: 92px; }
+.match .items, .match .items-placeholder { position: relative; } /* above the portrait */
+.match .name { font-size: 23px; }
+.match .tile { position: absolute; left: 24px; }
+.portrait {
+  position: absolute;
+  top: 0;
+  left: 4px;
+  width: 94px;
+  height: 78px;
+  object-fit: cover;
+  object-position: 50% 12%;
+  mask-image: linear-gradient(#000 80%, transparent);
+}
+.match[data-outcome='loss'] .portrait { filter: saturate(0.55); }
 
-/* A full build is 12 items, always on one line. */
+/* A full build is 12 items on one line. Street Brawl builds can be bigger and wrap. */
 .items { display: grid; grid-template-columns: repeat(12, var(--item)); gap: 3px; min-height: var(--item); }
 .item { height: var(--item); padding: 2px; border-radius: 5px; }
 .item img { display: block; width: 100%; height: 100%; object-fit: contain; }
@@ -122,16 +154,16 @@ main {
 
 /* Player */
 .identity { display: flex; align-items: center; gap: 14px; }
-.player-name { font-size: 22px; line-height: 1.25; }
+.player-name { font-size: 28px; }
 .player-rank { margin: 2px 0; color: var(--accent); font-weight: 600; }
 .rank-badge { flex: none; width: 80px; height: 64px; object-fit: contain; }
 .rank-badge.past { opacity: 0.5; }
-.tabs { display: flex; gap: 6px; }
-.tabs button { flex: 1 0 auto; height: 44px; padding: 0 8px; border-radius: 10px; background: var(--card); font-size: 14px; font-weight: 600; }
-.tabs button[aria-pressed='true'] { background: var(--accent); color: var(--bg); }
+.tabs { display: flex; border-bottom: 1px solid var(--line); }
+.tabs button { flex: 1 0 auto; height: 44px; padding: 0 8px; color: var(--muted); font-weight: 600; }
+.tabs button[aria-pressed='true'] { color: var(--accent); box-shadow: inset 0 -3px var(--accent); }
 .summaries { display: flex; gap: 8px; }
-.summary { flex: 1; gap: 4px; padding: 14px; font-variant-numeric: tabular-nums; }
-.big { font-size: 22px; font-weight: 700; }
+.summary { flex: 1; gap: 4px; padding: 14px; border: 1px solid var(--line); background-color: transparent; }
+.big { font-size: 28px; }
 .load-more { height: 1px; }
 
 /* Match */
@@ -146,20 +178,22 @@ main {
 }
 .team { min-width: 0; display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
 .team-header { display: flex; align-items: baseline; justify-content: space-between; }
-.team-header h2 { font-size: 18px; }
+.team-header h2 { font-size: 24px; }
 .combat { display: grid; grid-template-columns: repeat(4, 1fr); }
-.combat b { display: block; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.combat small { color: var(--muted); font-size: 12px; }
+.combat b { display: block; font-size: 16px; font-weight: 600; }
+.combat small { color: var(--muted); font-size: 13px; }
 
 /* Hover, for a mouse only: on touch screens it would stick after a tap. Last, to win over the rules above. */
 @media (hover: hover) {
-  a.card:hover, .player-link:hover, .back:hover, .pin:hover, .remove:hover { background: var(--hover); }
+  a.card:hover, .player-link:hover, .back:hover, .pin:hover, .remove:hover { background-color: var(--hover); }
   .pin:not(.pinned):hover, .remove:hover { color: var(--text); }
-  .button:hover, .tabs button[aria-pressed='true']:hover { background: var(--accent-hover); }
-  .tabs button[aria-pressed='false']:hover, .search input:hover { background: var(--raised-hover); }
+  .button:hover { background: var(--accent-hover); }
+  .tabs button[aria-pressed='true']:hover { color: var(--accent-hover); }
+  .tabs button[aria-pressed='false']:hover { background: var(--hover); color: var(--text); }
+  .search input:hover { background: var(--raised-hover); }
   .external:hover { background: var(--raised-hover); color: var(--accent-hover); }
 }
 
 /* Pressed, for mouse and touch. */
-a.card:active, .player-link:active, .back:active, .pin:active, .remove:active { background: var(--raised); }
+a.card:active, .player-link:active, .back:active, .pin:active, .remove:active { background-color: var(--raised); }
 .button:active, .tabs button:active, .external:active { opacity: 0.75; }
