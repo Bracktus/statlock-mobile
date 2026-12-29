@@ -197,7 +197,7 @@ function MatchRow(props: { match: HistoryMatch; accountId: number; assets: Asset
       ) : items.length ? (
         <ItemRow items={items} />
       ) : (
-        <span className="muted">No item data</span>
+        <span className="muted no-items">No item data</span>
       )}
     </Link>
   );
