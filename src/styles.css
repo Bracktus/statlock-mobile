@@ -11,7 +11,7 @@
   --win: #6fcf8e;
   --loss: #ee7b6c;
   /* Item icon size: 12 to a line with 3px gaps, inside the page and card padding (56px), up to 32px. */
-  --item: min(32px, (min(100vw, 680px) - 56px - 33px) / 12);
+  --item: min(32px, (min(100cqw, 680px) - 56px - 33px) / 12);
   color-scheme: dark;
 }
 
@@ -29,6 +29,7 @@ body {
   font: 15px/1.35 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   -webkit-tap-highlight-color: transparent;
 }
+#root { container-type: inline-size; } /* so cqw is the page width without the scrollbar */
 ul { list-style: none; }
 a { color: inherit; text-decoration: none; }
 button, input { font: inherit; color: inherit; border: 0; }
@@ -92,7 +93,7 @@ main {
 .match { content-visibility: auto; contain-intrinsic-size: auto calc(58px + var(--item)); /* top row, gap and items */ }
 
 /* A full build is 12 items, always on one line. */
-.items { display: grid; grid-template-columns: repeat(12, var(--item)); gap: 3px; }
+.items { display: grid; grid-template-columns: repeat(12, var(--item)); gap: 3px; min-height: var(--item); }
 .item { height: var(--item); padding: 2px; border-radius: 5px; }
 .item img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .weapon { background: #c97a33; }
@@ -137,7 +138,13 @@ main {
 .name-placeholder { display: inline-block; width: 7em; height: 0.8em; border-radius: 4px; background: var(--raised); }
 .highlight .name-placeholder { background: var(--card); }
 .external { display: grid; place-items: center; height: 44px; border-radius: 10px; background: var(--raised); color: var(--accent); font-weight: 600; }
-.team { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+.teams { display: grid; gap: 20px 16px; }
+/* Teams side by side once two full-size cards fit. */
+@media (min-width: 960px) {
+  .wide .header, .wide main { max-width: 1120px; }
+  .teams { grid-template-columns: 1fr 1fr; align-items: start; }
+}
+.team { min-width: 0; display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
 .team-header { display: flex; align-items: baseline; justify-content: space-between; }
 .team-header h2 { font-size: 18px; }
 .combat { display: grid; grid-template-columns: repeat(4, 1fr); }

@@ -16,7 +16,7 @@ export function MatchScreen({ matchId, viewer }: { matchId: number; viewer: numb
     subscribed: useActive(),
   });
   return (
-    <>
+    <div className="wide">
       <Header title="Match" />
       <main>
         {data ? (
@@ -27,7 +27,7 @@ export function MatchScreen({ matchId, viewer }: { matchId: number; viewer: numb
           <Loading />
         )}
       </main>
-    </>
+    </div>
   );
 }
 
@@ -50,26 +50,28 @@ function Scoreboard({ match, assets, viewer }: { match: Match; assets: Assets; v
       <a className="external" href={`https://statlocker.gg/match/${match.match_id}`} target="_blank" rel="noreferrer">
         View on Statlocker ↗
       </a>
-      {[first, 1 - first].map((team) => {
-        const won = match.winning_team === team;
-        const players = match.players.filter((p) => p.team === team).sort((a, b) => b.net_worth - a.net_worth);
-        const kills = players.reduce((n, p) => n + p.kills, 0);
-        return (
-          <section key={team} className="team">
-            <div className="team-header">
-              <h2 className={won ? 'win' : 'loss'}>{won ? 'Winners' : 'Losers'}</h2>
-              <span className="muted">{kills} kills</span>
-            </div>
-            <ul className="cards">
-              {players.map((p) => (
-                <li key={p.player_slot}>
-                  <PlayerCard player={p} name={nameOf(p)} assets={assets} highlight={viewer > 0 && p.account_id === viewer} />
-                </li>
-              ))}
-            </ul>
-          </section>
-        );
-      })}
+      <div className="teams">
+        {[first, 1 - first].map((team) => {
+          const won = match.winning_team === team;
+          const players = match.players.filter((p) => p.team === team).sort((a, b) => b.net_worth - a.net_worth);
+          const kills = players.reduce((n, p) => n + p.kills, 0);
+          return (
+            <section key={team} className="team">
+              <div className="team-header">
+                <h2 className={won ? 'win' : 'loss'}>{won ? 'Winners' : 'Losers'}</h2>
+                <span className="muted">{kills} kills</span>
+              </div>
+              <ul className="cards">
+                {players.map((p) => (
+                  <li key={p.player_slot}>
+                    <PlayerCard player={p} name={nameOf(p)} assets={assets} highlight={viewer > 0 && p.account_id === viewer} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          );
+        })}
+      </div>
     </>
   );
 }
