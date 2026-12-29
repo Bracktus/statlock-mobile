@@ -1,8 +1,9 @@
+import ky, { isHTTPError } from 'ky';
+
 import { parseUtc } from './stats';
 import type { Assets, HistoryMatch, Match, MatchPlayer, SteamProfile } from './types';
 
 const BASE = 'https://api.deadlock-api.com/v1';
-const TIMEOUT_MS = 30_000;
 const MAX_RETRY_WAIT_S = 5;
 
 export class ApiError extends Error {
@@ -20,31 +21,25 @@ function messageFor(status: number): string {
   return `The Deadlock API returned an error (${status}).`;
 }
 
-async function get<T>(path: string, params: Record<string, string | number | boolean> = {}): Promise<T> {
-  const query = Object.entries(params)
-    .map(([k, v]) => `${k}=${encodeURIComponent(v)}`)
-    .join('&');
-  const url = `${BASE}${path}${query ? `?${query}` : ''}`;
+const api = ky.create({
+  prefix: BASE,
+  timeout: 30_000,
+  retry: {
+    // One retry for dropped connections and busy or failing servers. ky waits as long as Retry-After asks.
+    limit: 1,
+    maxRetryAfter: MAX_RETRY_WAIT_S * 1000,
+    // maxRetryAfter alone would retry early, so give up when the API asks for longer.
+    shouldRetry: ({ error }) =>
+      isHTTPError(error) && Number(error.response.headers.get('retry-after')) > MAX_RETRY_WAIT_S ? false : undefined,
+  },
+});
 
-  for (let attempt = 0; ; attempt++) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
-    try {
-      const res = await fetch(url, { signal: controller.signal });
-      if (res.ok) return (await res.json()) as T;
-      // The API sheds load with 429/503 + Retry-After. Honour short waits once.
-      const wait = Number(res.headers.get('retry-after'));
-      if (attempt === 0 && (res.status === 429 || res.status === 503) && wait > 0 && wait <= MAX_RETRY_WAIT_S) {
-        await new Promise((r) => setTimeout(r, wait * 1000));
-        continue;
-      }
-      throw new ApiError(res.status, messageFor(res.status));
-    } catch (e) {
-      if (e instanceof ApiError) throw e;
-      throw new ApiError(0, 'Could not reach the Deadlock API. Check your connection.');
-    } finally {
-      clearTimeout(timer);
-    }
+async function get<T>(path: string, searchParams: Record<string, string | number | boolean> = {}): Promise<T> {
+  try {
+    return await api.get(path, { searchParams }).json<T>();
+  } catch (e) {
+    if (isHTTPError(e)) throw new ApiError(e.response.status, messageFor(e.response.status));
+    throw new ApiError(0, 'Could not reach the Deadlock API. Check your connection.');
   }
 }
 
