@@ -109,7 +109,7 @@ main {
 .match[data-outcome='loss'] { --result: var(--loss); }
 .match::after { content: ''; position: absolute; inset: 0 auto 0 0; width: 4px; background: var(--result); }
 .match .row { height: 58px; padding-left: 92px; }
-.match .items, .match .items-placeholder { position: relative; } /* above the portrait */
+.match .items { position: relative; } /* above the portrait */
 .match .name { font-size: 23px; }
 .match .tile { position: absolute; left: 24px; }
 .portrait {
@@ -132,7 +132,7 @@ main {
 .vitality { background: #6d9a3a; }
 .spirit { background: #9a68c4; }
 .no-items { line-height: var(--item); }
-.items-placeholder { height: var(--item); border-radius: 5px; background: var(--raised); }
+.slot { height: var(--item); border-radius: 5px; background: rgb(255 239 215 / 0.09); } /* see-through, to pick up the card's tint */
 
 .score { flex: none; text-align: right; }
 .score.fixed { min-width: 92px; } /* keeps the rank badges lined up down the list */

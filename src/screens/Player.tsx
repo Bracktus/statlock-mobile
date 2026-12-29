@@ -1,7 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
-import { Avatar, HeroIcon, ItemRow, Loading, Message, Picture } from '../components/ui';
+import { Avatar, EmptySlots, HeroIcon, ItemRow, Loading, Message, Picture } from '../components/ui';
 import { getBuilds, getPlayer, rankImage, type Player } from '../lib/api';
 import { duration, numeral, timeAgo } from '../lib/format';
 import { addRecent } from '../lib/recents';
@@ -195,7 +195,7 @@ function MatchRow(props: { match: HistoryMatch; accountId: number; assets: Asset
         </span>
       </span>
       {build === undefined ? (
-        <span className="items-placeholder" />
+        <EmptySlots />
       ) : items.length ? (
         <ItemRow items={items} />
       ) : (

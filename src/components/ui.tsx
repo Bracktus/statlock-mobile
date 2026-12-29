@@ -63,6 +63,17 @@ export function ItemRow({ items }: { items: Item[] }) {
   );
 }
 
+/** Stands in for an ItemRow while it loads. */
+export function EmptySlots() {
+  return (
+    <span className="items" aria-hidden="true">
+      {Array.from({ length: 12 }, (_, i) => (
+        <span key={i} className="slot" />
+      ))}
+    </span>
+  );
+}
+
 export function Loading() {
   return (
     <div className="center" role="status" aria-label="Loading">
