@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
@@ -8,6 +9,19 @@ import { PlayerScreen } from './screens/Player';
 import { SearchScreen } from './screens/Search';
 import './styles.css';
 
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      // Older data is fetched again on returning to the app or the screen. The browser itself
+      // reuses match history for up to 6 minutes, so asking sooner would change nothing.
+      staleTime: 6 * 60_000,
+      gcTime: Infinity, // hidden screens still need their data
+      retry: false, // ky does the retrying
+      networkMode: 'always', // fail with a message when offline, don't wait forever
+    },
+  },
+});
+
 function render({ path, query }: Route) {
   const [, kind, id] = path.match(/^\/(player|match)\/(\d+)\/?$/) ?? [];
   if (kind === 'player') return <PlayerScreen accountId={Number(id)} />;
@@ -17,7 +31,9 @@ function render({ path, query }: Route) {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <Router render={render} />
+    <QueryClientProvider client={queryClient}>
+      <Router render={render} />
+    </QueryClientProvider>
   </StrictMode>
 );
 

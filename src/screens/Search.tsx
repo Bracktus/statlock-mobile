@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import { useRef, useState, type FormEvent } from 'react';
 
 import { Avatar, Loading, Message } from '../components/ui';
@@ -6,45 +7,35 @@ import type { Recent } from '../lib/recentList';
 import { pinRecent, removeRecent, useRecents } from '../lib/recents';
 import { parseAccountId } from '../lib/stats';
 import type { SteamProfile } from '../lib/types';
-import { Header, Link, useNav } from '../router';
-
-type Search =
-  | { state: 'idle' }
-  | { state: 'loading' }
-  | { state: 'error'; message: string }
-  | { state: 'done'; results: SteamProfile[] };
+import { Header, Link, useActive, useNav } from '../router';
 
 export function SearchScreen() {
   const { go } = useNav();
-  const [query, setQuery] = useState('');
-  const [search, setSearch] = useState<Search>({ state: 'idle' });
+  const [text, setText] = useState('');
+  const [query, setQuery] = useState(''); // what was last searched for, or empty to show recents
+  const { data, error, refetch } = useQuery({
+    queryKey: ['search', query],
+    queryFn: () => searchPlayers(query),
+    enabled: !!query,
+    subscribed: useActive(),
+  });
   const recents = useRecents();
-  const requestId = useRef(0);
   const input = useRef<HTMLInputElement>(null);
 
-  const onChange = (text: string) => {
-    setQuery(text);
-    if (!text) {
-      requestId.current++; // drop any search still in flight
-      setSearch({ state: 'idle' });
-    }
+  const onChange = (value: string) => {
+    setText(value);
+    if (!value) setQuery('');
   };
 
-  const submit = async (e?: FormEvent) => {
-    e?.preventDefault();
-    const text = query.trim();
-    if (!text) return;
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    const value = text.trim();
+    if (!value) return;
     input.current?.blur(); // put the phone keyboard away
-    const accountId = parseAccountId(text);
+    const accountId = parseAccountId(value);
     if (accountId) return go(`/player/${accountId}`);
-    const id = ++requestId.current;
-    setSearch({ state: 'loading' });
-    try {
-      const results = await searchPlayers(text);
-      if (id === requestId.current) setSearch({ state: 'done', results });
-    } catch (err) {
-      if (id === requestId.current) setSearch({ state: 'error', message: (err as Error).message });
-    }
+    if (value === query) refetch();
+    setQuery(value);
   };
 
   return (
@@ -56,7 +47,7 @@ export function SearchScreen() {
             ref={input}
             type="search"
             enterKeyHint="search"
-            value={query}
+            value={text}
             onChange={(e) => onChange(e.target.value)}
             placeholder="Steam name, ID or link"
             aria-label="Steam name, ID or profile link"
@@ -68,31 +59,37 @@ export function SearchScreen() {
           <button className="button">Search</button>
         </form>
 
-        {search.state === 'loading' && <Loading />}
-        {search.state === 'error' && <Message text={search.message} onRetry={submit} />}
-        {search.state === 'done' &&
-          (search.results.length ? (
-            <ul>
-              {search.results.map((p) => (
-                <li key={p.account_id} className="player-row">
-                  <PlayerLink id={p.account_id} name={p.personaname} avatar={p.avatarmedium} detail={`${p.matches_played_last_30d} matches in the last 30 days`} />
-                </li>
-              ))}
-            </ul>
+        {query ? (
+          data ? (
+            <Results players={data} />
+          ) : error ? (
+            <Message text={error.message} onRetry={refetch} />
           ) : (
-            <Message text="No players found. Try their Steam ID instead." />
-          ))}
-        {search.state === 'idle' &&
-          (recents.length ? (
-            <>
-              <RecentList title="Pinned" players={recents.filter((r) => r.pinned)} />
-              <RecentList title="Recent players" players={recents.filter((r) => !r.pinned)} />
-            </>
-          ) : (
-            <Message text="Search for a player to see their matches." />
-          ))}
+            <Loading />
+          )
+        ) : recents.length ? (
+          <>
+            <RecentList title="Pinned" players={recents.filter((r) => r.pinned)} />
+            <RecentList title="Recent players" players={recents.filter((r) => !r.pinned)} />
+          </>
+        ) : (
+          <Message text="Search for a player to see their matches." />
+        )}
       </main>
     </>
+  );
+}
+
+function Results({ players }: { players: SteamProfile[] }) {
+  if (!players.length) return <Message text="No players found. Try their Steam ID instead." />;
+  return (
+    <ul>
+      {players.map((p) => (
+        <li key={p.account_id} className="player-row">
+          <PlayerLink id={p.account_id} name={p.personaname} avatar={p.avatarmedium} detail={`${p.matches_played_last_30d} matches in the last 30 days`} />
+        </li>
+      ))}
+    </ul>
   );
 }
 

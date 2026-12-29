@@ -1,20 +1,15 @@
 import ky, { isHTTPError } from 'ky';
 
 import { parseUtc } from './stats';
-import type { Assets, HistoryMatch, Match, MatchPlayer, SteamProfile } from './types';
+import type { Assets, HistoryMatch, Match, MatchPlayer, Purchase, SteamProfile } from './types';
 
 const BASE = 'https://api.deadlock-api.com/v1';
 const MAX_RETRY_WAIT_S = 5;
 
-export class ApiError extends Error {
-  status: number;
-  constructor(status: number, message: string) {
-    super(message);
-    this.status = status;
-  }
-}
-
-function messageFor(status: number): string {
+/** The text shown on screen when a request fails. */
+function messageFor(error: Error): string {
+  if (!isHTTPError(error)) return 'Could not reach the Deadlock API. Check your connection.';
+  const { status } = error.response;
   if (status === 404) return 'Not found.';
   if (status === 429) return 'Too many requests. Wait a minute and try again.';
   if (status >= 500) return 'The Deadlock API is busy or down. Try again shortly.';
@@ -32,22 +27,19 @@ const api = ky.create({
     shouldRetry: ({ error }) =>
       isHTTPError(error) && Number(error.response.headers.get('retry-after')) > MAX_RETRY_WAIT_S ? false : undefined,
   },
+  hooks: {
+    beforeError: [({ error }) => Object.assign(error, { message: messageFor(error) })],
+  },
 });
 
-async function get<T>(path: string, searchParams: Record<string, string | number | boolean> = {}): Promise<T> {
-  try {
-    return await api.get(path, { searchParams }).json<T>();
-  } catch (e) {
-    if (isHTTPError(e)) throw new ApiError(e.response.status, messageFor(e.response.status));
-    throw new ApiError(0, 'Could not reach the Deadlock API. Check your connection.');
-  }
-}
+const get = <T>(path: string, searchParams: Record<string, string | number | boolean> = {}) =>
+  api.get(path, { searchParams }).json<T>();
 
 async function emptyOn404<T>(request: Promise<T[]>): Promise<T[]> {
   try {
     return await request;
   } catch (e) {
-    if (e instanceof ApiError && e.status === 404) return [];
+    if (isHTTPError(e) && e.response.status === 404) return [];
     throw e;
   }
 }
@@ -58,15 +50,30 @@ export function searchPlayers(query: string): Promise<SteamProfile[]> {
   );
 }
 
-export async function getProfiles(accountIds: number[]): Promise<SteamProfile[]> {
+async function getProfiles(accountIds: number[]): Promise<SteamProfile[]> {
   if (!accountIds.length) return [];
   return emptyOn404(get<SteamProfile[]>('/players/steam', { account_ids: accountIds.join(',') }));
 }
 
-export async function getHistory(accountId: number): Promise<HistoryMatch[]> {
-  const matches = await get<HistoryMatch[]>(`/players/${accountId}/match-history`);
-  return matches.sort((a, b) => b.start_time - a.start_time);
+/** Everything the player page needs except item builds. Matches are newest first. */
+export async function getPlayer(accountId: number) {
+  const [profiles, history, assets] = await Promise.all([
+    getProfiles([accountId]).catch(() => null), // matches are still useful without a name
+    get<HistoryMatch[]>(`/players/${accountId}/match-history`),
+    getAssets(),
+  ]);
+  const profile = profiles?.[0];
+  return {
+    /** False if they don't seem to exist, or the name lookup failed and could overwrite a saved name. */
+    known: !!profile || (!!profiles && history.length > 0),
+    name: profile?.personaname ?? `Player ${accountId}`,
+    avatar: profile?.avatarmedium ?? null,
+    largeAvatar: profile?.avatarfull ?? null,
+    history: history.sort((a, b) => b.start_time - a.start_time),
+    assets,
+  };
 }
+export type Player = Awaited<ReturnType<typeof getPlayer>>;
 
 type RawMatch = Omit<Match, 'players' | 'winning_team' | 'start_time'> & {
   start_time: string;
@@ -86,20 +93,42 @@ type RawMatch = Omit<Match, 'players' | 'winning_team' | 'start_time'> & {
 /** This endpoint sends teams as "Team0" / "Team1"; match history uses 0 / 1. */
 const teamNumber = (t: string) => Number(t.replace('Team', ''));
 
-/** Pass `accountId` to get only that player's row in each match, without combat stats, which is much cheaper. */
-export async function getMatches(matchIds: number[], accountId?: number): Promise<Match[]> {
-  if (!matchIds.length) return [];
-  const raw = await emptyOn404(
+const getMetadata = (matchIds: number[], options: Record<string, string | number | boolean>) =>
+  emptyOn404(
     get<RawMatch[]>('/matches/metadata', {
       match_ids: matchIds.join(','),
       match_mode: 'ranked,unranked,private_lobby,coop_bot,hero_labs',
       include_player_info: true,
       include_player_items: true,
       limit: matchIds.length,
-      ...(accountId ? { account_ids: accountId, only_filtered_players: true } : { include_player_final_stats: true }),
+      ...options,
     })
   );
-  return raw.map((m) => ({
+
+/** One player's purchases by match ID. Matches without item data are left out. */
+export async function getBuilds(accountId: number, matchIds: number[]): Promise<Record<number, Purchase[]>> {
+  // Asking for just this player's rows is much cheaper than whole matches.
+  const matches = await getMetadata(matchIds, { account_ids: accountId, only_filtered_players: true });
+  const builds: Record<number, Purchase[]> = {};
+  for (const m of matches) {
+    const items = m.players.find((p) => p.account_id === accountId)?.items;
+    if (items) builds[m.match_id] = items;
+  }
+  return builds;
+}
+
+/** A whole match, with player names. */
+export async function getMatch(matchId: number) {
+  const [[raw], assets] = await Promise.all([getMetadata([matchId], { include_player_final_stats: true }), getAssets()]);
+  if (!raw) throw new Error("Details for this match aren't available yet.");
+  const match = parseMatch(raw);
+  const profiles = await getProfiles(match.players.map((p) => p.account_id).filter(Boolean)).catch(() => []);
+  const names: Record<number, string> = Object.fromEntries(profiles.map((p) => [p.account_id, p.personaname]));
+  return { match, names, assets };
+}
+
+function parseMatch(m: RawMatch): Match {
+  return {
     match_id: m.match_id,
     duration_s: m.duration_s,
     start_time: parseUtc(m.start_time),
@@ -118,7 +147,7 @@ export async function getMatches(matchIds: number[], accountId?: number): Promis
           }
         : null,
     })),
-  }));
+  };
 }
 
 type RawHero = { id: number; name: string; images: Record<string, string | null> };
@@ -200,7 +229,7 @@ async function loadAssets(): Promise<Assets> {
 export const rankImage = (tier: number, subrank: number) => `${BASE}/assets/ranks/${tier}/${subrank}/image?format=webp`;
 
 /** Hero, item and rank names and icons. Kept in memory, and on disk for a day. */
-export function getAssets(): Promise<Assets> {
+function getAssets(): Promise<Assets> {
   assetsPromise ??= loadAssets().catch((e) => {
     assetsPromise = null;
     throw e;

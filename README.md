@@ -24,7 +24,8 @@ Every push to `main` is checked and published to GitHub Pages (`.github/workflow
 
 - `src/screens/`: search, player and match pages
 - `src/router.tsx`: keeps earlier screens mounted so going back restores their state
-- `src/lib/api.ts`: every API call, plus a one-day cache of hero and item names and icons
+- `src/lib/api.ts`: every API call (using ky), plus a one-day cache of hero and item names and icons
+- `src/main.tsx`: startup, routes and TanStack Query settings, including when data counts as old
 - `src/lib/stats.ts`: win/loss, KDA, final build and Steam ID parsing (unit tested)
 - `src/sw.js`: service worker that lets the app open offline
 - `design/icons/`: icon source; `final.cjs` draws the ones in `public/`

@@ -1,51 +1,30 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 
 import { HeroIcon, ItemRow, Loading, Message, RankIcon } from '../components/ui';
-import { getAssets, getMatches, getProfiles } from '../lib/api';
+import { getMatch } from '../lib/api';
 import { compact, duration, timeAgo } from '../lib/format';
 import { finalBuild } from '../lib/stats';
 import type { Assets, Match, MatchPlayer } from '../lib/types';
-import { Header, Link } from '../router';
-
-type Data = { match: Match | null; names: Record<number, string>; assets: Assets };
+import { Header, Link, useActive } from '../router';
 
 /** `viewer` is the account ID of the player whose page we came from, or 0. */
 export function MatchScreen({ matchId, viewer }: { matchId: number; viewer: number }) {
-  const [data, setData] = useState<Data | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  const load = useCallback(async () => {
-    setError(null);
-    try {
-      const [[match], assets] = await Promise.all([getMatches([matchId]), getAssets()]);
-      const ids = match?.players.map((p) => p.account_id).filter(Boolean) ?? [];
-      const profiles = await getProfiles(ids).catch(() => []);
-      setData({
-        match: match ?? null,
-        assets,
-        names: Object.fromEntries(profiles.map((p) => [p.account_id, p.personaname])),
-      });
-    } catch (e) {
-      setError((e as Error).message);
-    }
-  }, [matchId]);
-
-  useEffect(() => {
-    load();
-  }, [load]);
-
+  const { data, error, refetch } = useQuery({
+    queryKey: ['match', matchId],
+    queryFn: () => getMatch(matchId),
+    staleTime: Infinity, // finished matches don't change
+    subscribed: useActive(),
+  });
   return (
     <>
       <Header title="Match" />
       <main>
-        {error ? (
-          <Message text={error} onRetry={load} />
-        ) : !data ? (
-          <Loading />
-        ) : !data.match ? (
-          <Message text="Details for this match aren't available yet." onRetry={load} />
+        {data ? (
+          <Scoreboard {...data} viewer={viewer} />
+        ) : error ? (
+          <Message text={error.message} onRetry={refetch} />
         ) : (
-          <Scoreboard match={data.match} names={data.names} assets={data.assets} viewer={viewer} />
+          <Loading />
         )}
       </main>
     </>

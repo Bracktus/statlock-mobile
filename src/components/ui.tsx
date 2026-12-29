@@ -76,7 +76,7 @@ export function Message({ text, onRetry }: { text: string; onRetry?: () => void 
     <div className="center">
       <p>{text}</p>
       {onRetry && (
-        <button className="button" onClick={onRetry}>
+        <button className="button" onClick={() => onRetry()}>
           Try again
         </button>
       )}

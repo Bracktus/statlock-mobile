@@ -1,12 +1,13 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { Avatar, HeroIcon, ItemRow, Loading, Message, Picture } from '../components/ui';
-import { getAssets, getHistory, getMatches, getProfiles, rankImage } from '../lib/api';
+import { getBuilds, getPlayer, rankImage, type Player } from '../lib/api';
 import { duration, numeral, timeAgo } from '../lib/format';
 import { addRecent } from '../lib/recents';
 import { countsForStats, currentRank, finalBuild, isStreetBrawl, matchesMode, outcomeOf, summarize, type ModeFilter, type PlayerRank, type Summary } from '../lib/stats';
-import type { Assets, HistoryMatch, Purchase, SteamProfile } from '../lib/types';
-import { Header, Link } from '../router';
+import type { Assets, HistoryMatch, Purchase } from '../lib/types';
+import { Header, Link, useActive } from '../router';
 
 const PAGE = 20;
 const MODES: { key: ModeFilter; label: string }[] = [
@@ -16,105 +17,87 @@ const MODES: { key: ModeFilter; label: string }[] = [
   { key: 'brawl', label: 'Street Brawl' },
 ];
 
-type Data = { profile: SteamProfile | null; history: HistoryMatch[]; assets: Assets };
-/** Purchases per match ID; null means the match has no item data. */
-type Builds = Record<number, Purchase[] | null>;
-
 export function PlayerScreen({ accountId }: { accountId: number }) {
-  const [data, setData] = useState<Data | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [mode, setMode] = useState<ModeFilter>('all');
-  const [shown, setShown] = useState(PAGE);
-  const [builds, setBuilds] = useState<Builds>({});
-  const requested = useRef(new Set<number>());
-  const filtered = useMemo(() => (data?.history ?? []).filter((m) => matchesMode(m, mode)), [data, mode]);
-
-  const load = useCallback(async () => {
-    setError(null);
-    try {
-      const [profiles, history, assets] = await Promise.all([
-        getProfiles([accountId]).catch(() => []), // matches are still useful without a name
-        getHistory(accountId),
-        getAssets(),
-      ]);
-      const profile = profiles[0] ?? null;
-      setData({ profile, history, assets });
-      if (profile || history.length) {
-        addRecent({
-          account_id: accountId,
-          name: profile?.personaname ?? `Player ${accountId}`,
-          avatar: profile?.avatarmedium ?? null,
-        });
-      }
-    } catch (e) {
-      setError((e as Error).message);
-    }
-  }, [accountId]);
+  const { data, error, refetch } = useQuery({
+    queryKey: ['player', accountId],
+    queryFn: () => getPlayer(accountId),
+    subscribed: useActive(),
+  });
 
   useEffect(() => {
-    load();
-  }, [load]);
+    if (data?.known) addRecent({ account_id: accountId, name: data.name, avatar: data.avatar });
+  }, [accountId, data]);
 
-  // Fetch builds a page at a time, in one request per page.
-  useEffect(() => {
-    const ids = filtered
-      .slice(0, shown)
-      .map((m) => m.match_id)
-      .filter((m) => !requested.current.has(m));
-    if (!ids.length) return;
-    ids.forEach((m) => requested.current.add(m));
-    getMatches(ids, accountId)
-      .then((matches) => {
-        const next: Builds = Object.fromEntries(ids.map((m) => [m, null]));
-        for (const m of matches) next[m.match_id] = m.players.find((p) => p.account_id === accountId)?.items ?? null;
-        setBuilds((prev) => ({ ...prev, ...next }));
-      })
-      .catch(() => {
-        ids.forEach((m) => requested.current.delete(m)); // retried when the list next changes
-        setBuilds((prev) => ({ ...prev, ...Object.fromEntries(ids.map((m) => [m, null])) }));
-      });
-  }, [filtered, shown, accountId]);
-
-  const name = data?.profile?.personaname ?? (data ? `Player ${accountId}` : 'Player');
   return (
     <>
-      <Header title={name} />
+      <Header title={data?.name ?? 'Player'} />
       <main>
-        {!data ? (
-          error ? <Message text={error} onRetry={load} /> : <Loading />
-        ) : (
+        {data ? (
           <>
-            <Identity name={name} data={data} />
-            <div className="tabs" role="group" aria-label="Game mode">
-              {MODES.map(({ key, label }) => (
-                <button
-                  key={key}
-                  aria-pressed={mode === key}
-                  onClick={() => {
-                    setMode(key);
-                    setShown(PAGE);
-                  }}>
-                  {label}
-                </button>
-              ))}
-            </div>
-            <Summaries matches={filtered.filter(countsForStats)} />
-            {filtered.length ? (
-              <ul className="cards">
-                {filtered.slice(0, shown).map((m) => (
-                  <li key={m.match_id}>
-                    <MatchRow match={m} accountId={accountId} assets={data.assets} build={builds[m.match_id]} />
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <Message text={data.history.length ? 'No matches in this mode.' : 'No matches recorded for this player.'} />
-            )}
-            {shown < filtered.length && <LoadMore key={`${mode}${shown}`} onVisible={() => setShown((n) => n + PAGE)} />}
+            <Identity player={data} />
+            <Matches accountId={accountId} player={data} />
           </>
+        ) : error ? (
+          <Message text={error.message} onRetry={refetch} />
+        ) : (
+          <Loading />
         )}
       </main>
     </>
+  );
+}
+
+function Matches({ accountId, player: { history, assets } }: { accountId: number; player: Player }) {
+  const [mode, setMode] = useState<ModeFilter>('all');
+  const [pages, setPages] = useState(1);
+  const matches = useMemo(() => history.filter((m) => matchesMode(m, mode)), [history, mode]);
+  return (
+    <>
+      <div className="tabs" role="group" aria-label="Game mode">
+        {MODES.map(({ key, label }) => (
+          <button
+            key={key}
+            aria-pressed={mode === key}
+            onClick={() => {
+              setMode(key);
+              setPages(1);
+            }}>
+            {label}
+          </button>
+        ))}
+      </div>
+      <Summaries matches={matches.filter(countsForStats)} />
+      {matches.length ? (
+        <div className="cards">
+          {Array.from({ length: Math.min(pages, Math.ceil(matches.length / PAGE)) }, (_, i) => (
+            <MatchPage key={i} accountId={accountId} matches={matches.slice(i * PAGE, (i + 1) * PAGE)} assets={assets} />
+          ))}
+        </div>
+      ) : (
+        <Message text={history.length ? 'No matches in this mode.' : 'No matches recorded for this player.'} />
+      )}
+      {pages * PAGE < matches.length && <LoadMore key={`${mode}${pages}`} onVisible={() => setPages((n) => n + 1)} />}
+    </>
+  );
+}
+
+/** Twenty matches, with their item builds fetched in one request. */
+function MatchPage({ accountId, matches, assets }: { accountId: number; matches: HistoryMatch[]; assets: Assets }) {
+  const ids = matches.map((m) => m.match_id);
+  const { data, isFetching } = useQuery({
+    queryKey: ['builds', accountId, ids],
+    queryFn: () => getBuilds(accountId, ids),
+    staleTime: Infinity, // finished matches don't change
+    placeholderData: keepPreviousData, // matches often overlap when the tab or the history changes
+  });
+  return (
+    <ul className="cards">
+      {matches.map((m) => (
+        <li key={m.match_id}>
+          <MatchRow match={m} accountId={accountId} assets={assets} build={data?.[m.match_id] ?? (isFetching ? undefined : null)} />
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -130,11 +113,11 @@ function LoadMore({ onVisible }: { onVisible: () => void }) {
   return <div ref={ref} className="load-more" />;
 }
 
-function Identity({ name, data: { profile, history, assets } }: { name: string; data: Data }) {
+function Identity({ player: { name, largeAvatar, history, assets } }: { player: Player }) {
   const rank = currentRank(history, assets.seasonStarts);
   return (
     <div className="identity">
-      <Avatar src={profile?.avatarfull} size={64} />
+      <Avatar src={largeAvatar} size={64} />
       <div className="grow">
         <h2 className="player-name">{name}</h2>
         <p className="player-rank">{rankLabel(rank, assets)}</p>
@@ -182,6 +165,7 @@ function SummaryCard({ title, summary: s }: { title: string; summary: Summary })
 
 const OUTCOMES = { win: 'Win', loss: 'Loss', unscored: 'Not scored' };
 
+/** `build` is undefined while loading and null when there is no item data. */
 function MatchRow(props: { match: HistoryMatch; accountId: number; assets: Assets; build?: Purchase[] | null }) {
   const { match: m, assets, build } = props;
   const hero = assets.heroes[m.hero_id];

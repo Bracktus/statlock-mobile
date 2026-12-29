@@ -77,6 +77,9 @@ export function useNav() {
   return use(NavContext)!;
 }
 
+/** False while this screen is hidden behind another one. */
+export const useActive = () => use(ScreenContext).active;
+
 /** Title bar, with a back button everywhere but the first search screen. */
 export function Header({ title }: { title: string }) {
   const { active, home } = use(ScreenContext);
