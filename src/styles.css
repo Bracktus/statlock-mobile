@@ -123,6 +123,8 @@ main {
 .load-more { height: 1px; }
 
 /* Match */
+.name-placeholder { display: inline-block; width: 7em; height: 0.8em; border-radius: 4px; background: var(--raised); }
+.highlight .name-placeholder { background: var(--card); }
 .external { display: grid; place-items: center; height: 44px; border-radius: 10px; background: var(--raised); color: var(--accent); font-weight: 600; }
 .external:active { opacity: 0.6; }
 .team { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }

@@ -117,14 +117,17 @@ export async function getBuilds(accountId: number, matchIds: number[]): Promise<
   return builds;
 }
 
-/** A whole match, with player names. */
+/** A whole match. Player names come separately, from getNames, because they can be slow. */
 export async function getMatch(matchId: number) {
   const [[raw], assets] = await Promise.all([getMetadata([matchId], { include_player_final_stats: true }), getAssets()]);
   if (!raw) throw new Error("Details for this match aren't available yet.");
-  const match = parseMatch(raw);
-  const profiles = await getProfiles(match.players.map((p) => p.account_id).filter(Boolean)).catch(() => []);
-  const names: Record<number, string> = Object.fromEntries(profiles.map((p) => [p.account_id, p.personaname]));
-  return { match, names, assets };
+  return { match: parseMatch(raw), assets };
+}
+
+/** Steam names by account ID. */
+export async function getNames(accountIds: number[]): Promise<Record<number, string>> {
+  const profiles = await getProfiles(accountIds);
+  return Object.fromEntries(profiles.map((p) => [p.account_id, p.personaname]));
 }
 
 function parseMatch(m: RawMatch): Match {
@@ -229,7 +232,7 @@ async function loadAssets(): Promise<Assets> {
 export const rankImage = (tier: number, subrank: number) => `${BASE}/assets/ranks/${tier}/${subrank}/image?format=webp`;
 
 /** Hero, item and rank names and icons. Kept in memory, and on disk for a day. */
-function getAssets(): Promise<Assets> {
+export function getAssets(): Promise<Assets> {
   assetsPromise ??= loadAssets().catch((e) => {
     assetsPromise = null;
     throw e;

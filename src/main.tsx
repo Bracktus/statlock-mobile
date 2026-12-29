@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
+import { getAssets } from './lib/api';
 import { Router, type Route } from './router';
 import { MatchScreen } from './screens/Match';
 import { NotFoundScreen } from './screens/NotFound';
@@ -21,6 +22,9 @@ const queryClient = new QueryClient({
     },
   },
 });
+
+// Have hero and item data ready before the first player is opened. If this fails, that page tries again.
+getAssets().catch(() => {});
 
 function render({ path, query }: Route) {
   const [, kind, id] = path.match(/^\/(player|match)\/(\d+)\/?$/) ?? [];

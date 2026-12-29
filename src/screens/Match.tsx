@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { HeroIcon, ItemRow, Loading, Message, RankIcon } from '../components/ui';
-import { getMatch } from '../lib/api';
+import { getMatch, getNames } from '../lib/api';
 import { compact, duration, timeAgo } from '../lib/format';
 import { finalBuild } from '../lib/stats';
 import type { Assets, Match, MatchPlayer } from '../lib/types';
@@ -31,7 +31,15 @@ export function MatchScreen({ matchId, viewer }: { matchId: number; viewer: numb
   );
 }
 
-function Scoreboard({ match, names, assets, viewer }: { match: Match; names: Record<number, string>; assets: Assets; viewer: number }) {
+function Scoreboard({ match, assets, viewer }: { match: Match; assets: Assets; viewer: number }) {
+  const ids = match.players.map((p) => p.account_id).filter(Boolean);
+  const { data: names, isPending } = useQuery({
+    queryKey: ['names', ids],
+    queryFn: () => getNames(ids),
+    subscribed: useActive(),
+  });
+  // Fall back to the ID only once we know there is no name, so it doesn't flash up first.
+  const nameOf = ({ account_id: id }: MatchPlayer) => (id ? (names?.[id] ?? (isPending ? null : `Player ${id}`)) : 'Private player');
   // Put the player we came from on the first team shown.
   const first = match.players.find((p) => p.account_id === viewer)?.team ?? 0;
   return (
@@ -55,7 +63,7 @@ function Scoreboard({ match, names, assets, viewer }: { match: Match; names: Rec
             <ul className="cards">
               {players.map((p) => (
                 <li key={p.player_slot}>
-                  <PlayerCard player={p} name={names[p.account_id]} assets={assets} highlight={viewer > 0 && p.account_id === viewer} />
+                  <PlayerCard player={p} name={nameOf(p)} assets={assets} highlight={viewer > 0 && p.account_id === viewer} />
                 </li>
               ))}
             </ul>
@@ -66,7 +74,8 @@ function Scoreboard({ match, names, assets, viewer }: { match: Match; names: Rec
   );
 }
 
-function PlayerCard(props: { player: MatchPlayer; name?: string; assets: Assets; highlight: boolean }) {
+/** `name` is null while it is still loading. */
+function PlayerCard(props: { player: MatchPlayer; name: string | null; assets: Assets; highlight: boolean }) {
   const { player: p, assets, highlight } = props;
   const hero = assets.heroes[p.hero_id];
   const isPrivate = !p.account_id;
@@ -75,7 +84,7 @@ function PlayerCard(props: { player: MatchPlayer; name?: string; assets: Assets;
       <span className="row">
         <HeroIcon hero={hero} size={40} />
         <span className="grow">
-          <span className="name">{isPrivate ? 'Private player' : (props.name ?? `Player ${p.account_id}`)}</span>
+          <span className="name">{props.name ?? <span className="name-placeholder" />}</span>
           <span className="muted ellipsis">{hero?.name ?? `Hero ${p.hero_id}`}</span>
         </span>
         {p.rank_badge !== null && <RankIcon badge={p.rank_badge} ranks={assets.ranks} />}
