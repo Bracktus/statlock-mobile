@@ -76,6 +76,7 @@ function Matches({ accountId, player: { history, assets } }: { accountId: number
       ) : (
         <Message text={history.length ? 'No matches in this mode.' : 'No matches recorded for this player.'} />
       )}
+      {/* The key makes a new marker per page: an observer only fires when its marker enters view, not while it stays there. */}
       {pages * PAGE < matches.length && <LoadMore key={`${mode}${pages}`} onVisible={() => setPages((n) => n + 1)} />}
     </>
   );

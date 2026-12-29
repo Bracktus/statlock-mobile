@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 
 import { Avatar, Loading, Message } from '../components/ui';
 import { searchPlayers } from '../lib/api';
@@ -11,16 +11,30 @@ import { Header, Link, useActive, useNav } from '../router';
 
 export function SearchScreen() {
   const { go } = useNav();
+  const active = useActive();
   const [text, setText] = useState('');
   const [query, setQuery] = useState(''); // what was last searched for, or empty to show recents
   const { data, error, refetch } = useQuery({
     queryKey: ['search', query],
     queryFn: () => searchPlayers(query),
     enabled: !!query,
-    subscribed: useActive(),
+    subscribed: active,
   });
   const recents = useRecents();
   const input = useRef<HTMLInputElement>(null);
+
+  // With a real keyboard, start ready to type, and let "/" jump back to the search box.
+  useEffect(() => {
+    if (!active || !matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+    input.current?.focus({ preventScroll: true });
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || e.target === input.current) return;
+      e.preventDefault();
+      input.current?.select();
+    };
+    addEventListener('keydown', onKey);
+    return () => removeEventListener('keydown', onKey);
+  }, [active]);
 
   const onChange = (value: string) => {
     setText(value);
@@ -126,7 +140,7 @@ function PlayerLink(props: { id: number; name: string; avatar: string | null; de
     <Link to={`/player/${props.id}`} className="player-link">
       <Avatar src={props.avatar} size={44} />
       <span className="grow">
-        <span className="name">{props.name}</span>
+        <span className="name" title={props.name}>{props.name}</span>
         {props.detail && <span className="muted">{props.detail}</span>}
       </span>
     </Link>

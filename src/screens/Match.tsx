@@ -84,7 +84,7 @@ function PlayerCard(props: { player: MatchPlayer; name: string | null; assets: A
       <span className="row">
         <HeroIcon hero={hero} size={40} />
         <span className="grow">
-          <span className="name">{props.name ?? <span className="name-placeholder" />}</span>
+          <span className="name" title={props.name ?? undefined}>{props.name ?? <span className="name-placeholder" />}</span>
           <span className="muted ellipsis">{hero?.name ?? `Hero ${p.hero_id}`}</span>
         </span>
         {p.rank_badge !== null && <RankIcon badge={p.rank_badge} ranks={assets.ranks} />}

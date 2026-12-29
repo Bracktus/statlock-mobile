@@ -1,10 +1,13 @@
 :root {
   --bg: #12100e;
   --card: #1d1a17;
+  --hover: #25211d;
   --raised: #2a2622;
+  --raised-hover: #38332d;
   --text: #f3ece0;
   --muted: #a69c8d;
   --accent: #e6b872;
+  --accent-hover: #f2cd92;
   --win: #6fcf8e;
   --loss: #ee7b6c;
   /* Item icon size: 12 to a line with 3px gaps, inside the page and card padding (56px), up to 32px. */
@@ -15,7 +18,12 @@
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 [hidden] { display: none !important; }
 
-html { background: var(--bg); -webkit-text-size-adjust: 100%; }
+html {
+  background: var(--bg);
+  -webkit-text-size-adjust: 100%;
+  scrollbar-gutter: stable; /* pages with and without a scrollbar line up */
+  scroll-padding-top: 64px; /* keyboard focus doesn't end up under the header */
+}
 body {
   color: var(--text);
   font: 15px/1.35 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -25,6 +33,7 @@ ul { list-style: none; }
 a { color: inherit; text-decoration: none; }
 button, input { font: inherit; color: inherit; border: 0; }
 button { background: none; cursor: pointer; touch-action: manipulation; }
+a, button { transition: background-color 0.12s, color 0.12s; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* Page frame */
@@ -45,7 +54,7 @@ button { background: none; cursor: pointer; touch-action: manipulation; }
   background: var(--bg);
 }
 .header h1 { font-size: 20px; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.back { display: grid; place-items: center; width: 44px; height: 44px; margin-left: -10px; }
+.back { display: grid; place-items: center; width: 44px; height: 44px; margin-left: -10px; border-radius: 10px; }
 main {
   display: flex;
   flex-direction: column;
@@ -77,9 +86,8 @@ main {
 
 .cards { display: flex; flex-direction: column; gap: 8px; }
 .card { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 12px; background: var(--card); }
-.card.highlight, a.card:active { background: var(--raised); }
+.card.highlight { background: var(--raised); }
 .card.highlight .name { color: var(--accent); }
-@media (hover: hover) { a.card:hover { background: var(--raised); } }
 /* Skip drawing matches that are off screen, so long histories stay smooth. */
 .match { content-visibility: auto; contain-intrinsic-size: auto calc(58px + var(--item)); /* top row, gap and items */ }
 
@@ -101,12 +109,12 @@ main {
 /* Search */
 .search { display: flex; gap: 8px; }
 .search input { flex: 1; min-width: 0; height: 48px; padding: 0 14px; border-radius: 10px; background: var(--raised); font-size: 16px; appearance: none; }
+.search input:focus-visible { outline-offset: -2px; }
 .search input::placeholder { color: var(--muted); }
 .heading { margin-bottom: 4px; color: var(--muted); font-size: 14px; font-weight: 400; }
 .player-row { display: flex; align-items: center; }
-.player-link { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 10px 0; }
-.player-link:active { opacity: 0.6; }
-.pin, .remove { flex: none; min-width: 44px; height: 44px; color: var(--muted); }
+.player-link { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; margin-inline: -8px 0; padding: 10px 8px; border-radius: 10px; }
+.pin, .remove { flex: none; min-width: 44px; height: 44px; border-radius: 10px; color: var(--muted); }
 .pin { padding: 0 8px; font-size: 14px; font-weight: 600; }
 .pinned { color: var(--accent); }
 .remove { font-size: 24px; line-height: 1; }
@@ -129,10 +137,22 @@ main {
 .name-placeholder { display: inline-block; width: 7em; height: 0.8em; border-radius: 4px; background: var(--raised); }
 .highlight .name-placeholder { background: var(--card); }
 .external { display: grid; place-items: center; height: 44px; border-radius: 10px; background: var(--raised); color: var(--accent); font-weight: 600; }
-.external:active { opacity: 0.6; }
 .team { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
 .team-header { display: flex; align-items: baseline; justify-content: space-between; }
 .team-header h2 { font-size: 18px; }
 .combat { display: grid; grid-template-columns: repeat(4, 1fr); }
 .combat b { display: block; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .combat small { color: var(--muted); font-size: 12px; }
+
+/* Hover, for a mouse only: on touch screens it would stick after a tap. Last, to win over the rules above. */
+@media (hover: hover) {
+  a.card:hover, .player-link:hover, .back:hover, .pin:hover, .remove:hover { background: var(--hover); }
+  .pin:not(.pinned):hover, .remove:hover { color: var(--text); }
+  .button:hover, .tabs button[aria-pressed='true']:hover { background: var(--accent-hover); }
+  .tabs button[aria-pressed='false']:hover, .search input:hover { background: var(--raised-hover); }
+  .external:hover { background: var(--raised-hover); color: var(--accent-hover); }
+}
+
+/* Pressed, for mouse and touch. */
+a.card:active, .player-link:active, .back:active, .pin:active, .remove:active { background: var(--raised); }
+.button:active, .tabs button:active, .external:active { opacity: 0.75; }

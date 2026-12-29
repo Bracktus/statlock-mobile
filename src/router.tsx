@@ -85,8 +85,8 @@ export function Header({ title }: { title: string }) {
   const { active, home } = use(ScreenContext);
   const { back } = useNav();
   useEffect(() => {
-    if (active) document.title = title;
-  }, [active, title]);
+    if (active) document.title = home ? title : `${title} · Deadlock Stats`;
+  }, [active, home, title]);
   return (
     <header className="header">
       {!home && (
