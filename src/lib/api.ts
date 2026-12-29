@@ -1,5 +1,3 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
-
 import { parseUtc } from './stats';
 import type { Assets, HistoryMatch, Match, MatchPlayer, SteamProfile } from './types';
 
@@ -180,7 +178,7 @@ async function fetchAssets(): Promise<Assets> {
 async function loadAssets(): Promise<Assets> {
   let stale: Assets | null = null;
   try {
-    const cached = await AsyncStorage.getItem(ASSETS_KEY);
+    const cached = localStorage.getItem(ASSETS_KEY);
     if (cached) {
       const { at, assets } = JSON.parse(cached) as { at: number; assets: Assets };
       if (Date.now() - at < ASSETS_TTL_MS) return assets;
@@ -191,7 +189,11 @@ async function loadAssets(): Promise<Assets> {
   }
   try {
     const assets = await fetchAssets();
-    AsyncStorage.setItem(ASSETS_KEY, JSON.stringify({ at: Date.now(), assets })).catch(() => {});
+    try {
+      localStorage.setItem(ASSETS_KEY, JSON.stringify({ at: Date.now(), assets }));
+    } catch {
+      // Storage full or blocked: refetched next visit.
+    }
     return assets;
   } catch (e) {
     if (stale) return stale;

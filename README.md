@@ -1,16 +1,15 @@
 # Deadlock Stats
 
-Mobile app (web, Android and iOS, built with Expo) for looking up Deadlock players: win/loss, KDA and item builds.
+Installable web app for looking up Deadlock players: win/loss, KDA, rank and item builds.
+Live at https://bracktus.github.io/statlock-mobile/. Built with React and Vite.
 Data comes from the community-run [Deadlock API](https://api.deadlock-api.com). No API key is needed.
 
 ## Run it
 
 ```sh
 npm install
-npx expo start
+npm run dev
 ```
-
-Scan the QR code with Expo Go, or press `i`, `a` or `w` for the iOS simulator, Android emulator or browser.
 
 ## Check it
 
@@ -19,17 +18,19 @@ npm run typecheck
 npm test
 ```
 
-## Web app
-
-`npm run build:web` builds an installable web app into `dist/`. Every push to `main` publishes it to GitHub Pages
-(`.github/workflows/pages.yml`).
+Every push to `main` is checked and published to GitHub Pages (`.github/workflows/pages.yml`).
 
 ## Layout
 
-- `src/app/`: screens (search, `player/[id]`, `match/[id]`)
+- `src/screens/`: search, player and match pages
+- `src/router.tsx`: keeps earlier screens mounted so going back restores their state
 - `src/lib/api.ts`: every API call, plus a one-day cache of hero and item names and icons
 - `src/lib/stats.ts`: win/loss, KDA, final build and Steam ID parsing (unit tested)
+- `src/sw.js`: service worker that lets the app open offline
+- `design/icons/`: icon source; `final.cjs` draws the ones in `public/`
 
 Private lobbies and bot matches are listed as "Custom" but left out of win rate and KDA.
+
+The earlier Expo version, which could also be built as an Android app, is in the git history at `ad120bf`.
 
 Not affiliated with Valve or deadlock-api.com.

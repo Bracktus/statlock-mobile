@@ -1,4 +1,4 @@
-// Renders the icon candidates and a comparison sheet: node design/icons/render.js
+// Renders the icon candidates and a comparison sheet: node design/icons/render.cjs
 const fs=require('fs'),path=require('path');const {chromium}=require('playwright');
 const G='#e6b872',K='#12100e',I='#f3ece0',R='#c8452f',T='#1f4a45';
 // Artwork is drawn on a 108 unit canvas; Android only guarantees the central 66 unit circle.

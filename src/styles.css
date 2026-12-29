@@ -1,0 +1,133 @@
+:root {
+  --bg: #12100e;
+  --card: #1d1a17;
+  --raised: #2a2622;
+  --text: #f3ece0;
+  --muted: #a69c8d;
+  --accent: #e6b872;
+  --win: #6fcf8e;
+  --loss: #ee7b6c;
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+
+html { background: var(--bg); -webkit-text-size-adjust: 100%; }
+body {
+  color: var(--text);
+  font: 15px/1.35 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+ul { list-style: none; }
+a { color: inherit; text-decoration: none; }
+button, input { font: inherit; color: inherit; border: 0; }
+button { background: none; cursor: pointer; touch-action: manipulation; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Page frame */
+.header, main {
+  max-width: 680px;
+  margin: 0 auto;
+  padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right));
+}
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: calc(56px + env(safe-area-inset-top));
+  padding-top: env(safe-area-inset-top);
+  background: var(--bg);
+}
+.header h1 { font-size: 20px; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.back { display: grid; place-items: center; width: 44px; height: 44px; margin-left: -10px; }
+main {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: calc(100dvh - 56px);
+  padding-top: 8px;
+  padding-bottom: calc(24px + env(safe-area-inset-bottom));
+}
+
+/* Text */
+.name, .muted { display: block; }
+.name { font-size: 16px; font-weight: 600; }
+.name, .ellipsis, .player-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.muted { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.win { color: var(--win); }
+.loss { color: var(--loss); }
+.kda { display: block; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* Shared pieces */
+.grow { flex: 1; min-width: 0; }
+.row { display: flex; align-items: center; gap: 12px; }
+.button { height: 48px; padding: 0 18px; border-radius: 10px; background: var(--accent); color: var(--bg); font-size: 16px; font-weight: 600; }
+.center { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 32px; color: var(--muted); font-size: 16px; text-align: center; }
+.spinner { width: 36px; height: 36px; border: 3px solid var(--raised); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(1turn); } }
+
+.tile { flex: none; width: var(--size); height: var(--size); border-radius: calc(var(--size) / 5); overflow: hidden; background: var(--raised); }
+.tile img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+.cards { display: flex; flex-direction: column; gap: 8px; }
+.card { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 12px; background: var(--card); }
+.card.highlight, a.card:active { background: var(--raised); }
+.card.highlight .name { color: var(--accent); }
+@media (hover: hover) { a.card:hover { background: var(--raised); } }
+/* Skip drawing matches that are off screen, so long histories stay smooth. */
+.match { content-visibility: auto; contain-intrinsic-size: auto 108px; }
+
+/* A full build is 12 items, always on one line. */
+.items { display: grid; grid-template-columns: repeat(12, minmax(0, 32px)); gap: 3px; }
+.item { aspect-ratio: 1; padding: 2px; border-radius: 5px; }
+.item img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.weapon { background: #c97a33; }
+.vitality { background: #6d9a3a; }
+.spirit { background: #9a68c4; }
+.items-placeholder { height: 26px; border-radius: 5px; background: var(--raised); }
+
+.score { flex: none; text-align: right; }
+.score.fixed { min-width: 92px; } /* keeps the rank badges lined up down the list */
+.rank-icon { flex: none; width: 36px; text-align: center; color: var(--muted); font-size: 11px; font-weight: 600; line-height: 13px; }
+.rank-icon img { display: block; width: 36px; height: 28px; object-fit: contain; }
+
+/* Search */
+.search { display: flex; gap: 8px; }
+.search input { flex: 1; min-width: 0; height: 48px; padding: 0 14px; border-radius: 10px; background: var(--raised); font-size: 16px; appearance: none; }
+.search input::placeholder { color: var(--muted); }
+.heading { margin-bottom: 4px; color: var(--muted); font-size: 14px; font-weight: 400; }
+.player-row { display: flex; align-items: center; }
+.player-link { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 10px 0; }
+.player-link:active { opacity: 0.6; }
+.pin, .remove { flex: none; min-width: 44px; height: 44px; color: var(--muted); }
+.pin { padding: 0 8px; font-size: 14px; font-weight: 600; }
+.pinned { color: var(--accent); }
+.remove { font-size: 24px; line-height: 1; }
+
+/* Player */
+.identity { display: flex; align-items: center; gap: 14px; }
+.player-name { font-size: 22px; line-height: 1.25; }
+.player-rank { margin: 2px 0; color: var(--accent); font-weight: 600; }
+.rank-badge { flex: none; width: 80px; height: 64px; object-fit: contain; }
+.rank-badge.past { opacity: 0.5; }
+.tabs { display: flex; gap: 6px; }
+.tabs button { flex: 1 0 auto; height: 44px; padding: 0 8px; border-radius: 10px; background: var(--card); font-size: 14px; font-weight: 600; }
+.tabs button[aria-pressed='true'] { background: var(--accent); color: var(--bg); }
+.summaries { display: flex; gap: 8px; }
+.summary { flex: 1; gap: 4px; padding: 14px; font-variant-numeric: tabular-nums; }
+.big { font-size: 22px; font-weight: 700; }
+.load-more { height: 1px; }
+
+/* Match */
+.external { display: grid; place-items: center; height: 44px; border-radius: 10px; background: var(--raised); color: var(--accent); font-weight: 600; }
+.external:active { opacity: 0.6; }
+.team { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+.team-header { display: flex; align-items: baseline; justify-content: space-between; }
+.team-header h2 { font-size: 18px; }
+.combat { display: grid; grid-template-columns: repeat(4, 1fr); }
+.combat b { display: block; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.combat small { color: var(--muted); font-size: 12px; }

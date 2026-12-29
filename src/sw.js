@@ -1,4 +1,4 @@
-// Makes the app open offline. scripts/build-web.mjs fills in the two placeholders.
+// Makes the app open offline. vite.config.ts fills in the two placeholders.
 // Stats themselves are never cached here, so they are always live.
 const CACHE = 'app-__VERSION__';
 const FILES = __FILES__;

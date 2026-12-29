@@ -1,4 +1,4 @@
-// Round 2: option A redrawn in Deadlock's visual language. node design/icons/round2.js
+// Round 2: option A redrawn in Deadlock's visual language. node design/icons/round2.cjs
 const fs=require('fs'),path=require('path');const {chromium}=require('playwright');
 const K='#14110f',C='#efdfbd',S='#70f8c1',A='#d4860b';
 const pt=(r,a)=>[54+r*Math.sin(a),54-r*Math.cos(a)].map(n=>n.toFixed(2)).join(' ');

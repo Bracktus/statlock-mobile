@@ -1,4 +1,4 @@
-// Round 3: clean edges, slightly off-grid, like cut paper. node design/icons/round3.js
+// Round 3: clean edges, slightly off-grid, like cut paper. node design/icons/round3.cjs
 const fs=require('fs'),path=require('path');const {chromium}=require('playwright');
 const K='#14110f',C='#efdfbd',S='#70f8c1',G='#0d211c';
 let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647*2-1}; // repeatable, -1..1
